@@ -1,9 +1,14 @@
 CHANGE LOG
 ==========
 
+## v0.3.0 - 2024-04-12
+
+* chore(deps): bump Gleam major stable and deps.
+* fix(import): delete unused library
+
 ## v0.2.2 - 2023-01-07
 
-fix(config): delete unused config struct and methods
+* fix(config): delete unused config struct and methods
 
 ## v0.2.1 - 2022-11-28
 
