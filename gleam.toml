@@ -5,9 +5,11 @@ licences = ["Apache-2.0"]
 description = "A Gleam implementation of Erlang logger"
 repository = { type = "github", user = "defgenx", repo = "glog" }
 
+gleam_version = ">= 1.0.0"
+
 [dependencies]
-gleam_stdlib = "~> 0.24"
-gleam_erlang = "~> 0.17"
+gleam_stdlib = "~> 0.36"
+gleam_erlang = "~> 0.25"
 
 [dev-dependencies]
-gleeunit = "~> 0.6"
+gleeunit = "~> 1.0"

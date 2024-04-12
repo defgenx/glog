@@ -1,32 +1,32 @@
 /// system is unusable
-pub external type Emergency
+pub type Emergency
 
 /// action must be taken immediately
-pub external type Alert
+pub type Alert
 
 /// critical conditions
-pub external type Critical
+pub type Critical
 
 /// error conditions
-pub external type Error
+pub type Error
 
 /// warning conditions
-pub external type Warning
+pub type Warning
 
 /// normal but significant conditions
-pub external type Notice
+pub type Notice
 
 /// informational messages
-pub external type Info
+pub type Info
 
 /// debug-level messages
-pub external type Debug
+pub type Debug
 
 /// all levels
-pub external type All
+pub type All
 
 /// No level
-pub external type None
+pub type None
 
 /// Logger levels valid list
 pub type Level {
