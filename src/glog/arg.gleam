@@ -1,7 +1,7 @@
-import gleam/dynamic.{Dynamic}
+import gleam/dynamic.{type Dynamic}
 
 /// Arg opaque representation
-pub opaque type Arg {
+pub type Arg {
   Arg(value: Dynamic)
 }
 

@@ -1,19 +1,20 @@
-import gleam/erlang/atom.{Atom}
-import gleam/map.{Map}
+import gleam/erlang/atom.{type Atom}
+import gleam/dict.{type Dict}
 import gleam/result
 import gleam/list
-import gleam/option.{None, Option, Some}
-import gleam/dynamic.{Dynamic}
-import glog/arg.{Args}
-import glog/field.{Field, Fields}
+import gleam/option.{type Option, None, Some}
+import gleam/dynamic.{type Dynamic}
+import glog/arg.{type Args}
+import glog/field.{type Field, type Fields}
 import glog/level.{
-  Alert, ConfigLevel, Critical, Debug, Emergency, Info, Level, Notice, Warning,
+  type ConfigLevel, type Level, Alert, Critical, Debug, Emergency, Info, Notice,
+  Warning,
 }
 
 /// A Gleam implementation of Erlang logger
 /// Glog is the current "state" of the log to print
 pub opaque type Glog {
-  Glog(fields: Map(Atom, Dynamic))
+  Glog(fields: Dict(Atom, Dynamic))
 }
 
 /// Initializes a new Glog representation
@@ -25,7 +26,7 @@ pub opaque type Glog {
 /// let logger: Glog = glog.new()
 /// ```
 pub fn new() -> Glog {
-  Glog(fields: map.new())
+  Glog(fields: dict.new())
 }
 
 /// Initializes a new Glog representation with fields
@@ -40,13 +41,13 @@ pub fn new_with(with: Option(Fields)) -> Glog {
 
 /// Finds if a field exists from its key
 pub fn has_field(logger: Glog, key: String) -> Bool {
-  map.has_key(logger.fields, atom.create_from_string(key))
+  dict.has_key(logger.fields, atom.create_from_string(key))
 }
 
 /// Fetches a field if it exists from its key
 pub fn get_field(logger: Glog, key: String) -> Result(Field, Nil) {
   logger.fields
-  |> map.get(atom.create_from_string(key))
+  |> dict.get(atom.create_from_string(key))
   |> result.map(fn(value) { field.new(key, value) })
 }
 
@@ -54,7 +55,7 @@ pub fn get_field(logger: Glog, key: String) -> Result(Field, Nil) {
 ///
 /// ### Usage
 /// ```gleam
-/// import glog.{Glog}
+/// import glog.{type Glog}
 ///
 /// let logger: Glog = glog.new()
 /// logger
@@ -64,7 +65,7 @@ pub fn get_field(logger: Glog, key: String) -> Result(Field, Nil) {
 pub fn add(logger: Glog, key: String, value: any) -> Glog {
   Glog(
     logger.fields
-    |> map.insert(atom.create_from_string(key), dynamic.from(value)),
+    |> dict.insert(atom.create_from_string(key), dynamic.from(value)),
   )
 }
 
@@ -72,7 +73,7 @@ pub fn add(logger: Glog, key: String, value: any) -> Glog {
 ///
 /// ### Usage
 /// ```gleam
-/// import glog.{Glog}
+/// import glog.{type Glog}
 /// import glog/field
 ///
 /// let logger: Glog = glog.new()
@@ -82,7 +83,7 @@ pub fn add(logger: Glog, key: String, value: any) -> Glog {
 pub fn add_field(logger: Glog, f: Field) -> Glog {
   Glog(
     logger.fields
-    |> map.insert(atom.create_from_string(field.key(f)), field.value(f)),
+    |> dict.insert(atom.create_from_string(field.key(f)), field.value(f)),
   )
 }
 
@@ -90,7 +91,7 @@ pub fn add_field(logger: Glog, f: Field) -> Glog {
 ///
 /// ### Usage
 /// ```gleam
-/// import glog.{Glog}
+/// import glog.{type Glog}
 /// import glog/field
 ///
 /// let logger: Glog = glog.new()
@@ -113,7 +114,7 @@ pub fn add_result(logger: Glog, key: String, r: Result(a, b)) -> Glog {
 ///
 /// ### Usage
 /// ```gleam
-/// import glog.{Glog}
+/// import glog.{type Glog}
 /// import glog/field
 ///
 /// let logger: Glog = glog.new()
@@ -133,7 +134,7 @@ pub fn add_option(logger: Glog, key: String, o: Option(a)) -> Glog {
 ///
 /// ### Usage
 /// ```gleam
-/// import glog.{Glog}
+/// import glog.{type Glog}
 /// import glog/field
 ///
 /// let logger: Glog = glog.new()
@@ -149,7 +150,7 @@ pub fn add_error(logger: Glog, error: a) -> Glog {
 ///
 /// ### Usage
 /// ```gleam
-/// import glog.{Glog}
+/// import glog.{type Glog}
 /// import glog/field
 ///
 /// let logger: Glog = glog.new()
@@ -157,7 +158,7 @@ pub fn add_error(logger: Glog, error: a) -> Glog {
 /// |> add_fields([field.new("foo", "bar"), field.new("woo", "zoo")])
 /// ```
 pub fn add_fields(logger: Glog, f: Fields) -> Glog {
-  Glog(fields: map.merge(logger.fields, fields_to_dynamic(f)))
+  Glog(fields: dict.merge(logger.fields, fields_to_dynamic(f)))
 }
 
 /// Prints Emergency log with current fields stored and the given message
@@ -166,7 +167,7 @@ pub fn add_fields(logger: Glog, f: Fields) -> Glog {
 ///
 /// ### Usage
 /// ```gleam
-/// import glog.{Glog}
+/// import glog.{type Glog}
 ///
 /// let logger: Glog = glog.new()
 /// logger
@@ -182,7 +183,7 @@ pub fn emergency(logger: Glog, message: String) -> Glog {
 ///
 /// ### Usage
 /// ```gleam
-/// import glog.{Glog}
+/// import glog.{type Glog}
 ///
 /// let logger: Glog = glog.new()
 /// logger
@@ -220,14 +221,14 @@ pub fn criticalf(logger: Glog, string: String, values: Args) -> Glog {
   logf(logger, Critical, string, values)
 }
 
-/// Prints Err log with current fields stored and the given message
+/// Prints Error log with current fields stored and the given message
 ///
 /// Calling this function return a new Glog. Old Glog can still be used.
 pub fn error(logger: Glog, message: String) -> Glog {
   log(logger, level.Error, message)
 }
 
-/// Prints Err log with current fields stored and the given message template and values
+/// Prints Error log with current fields stored and the given message template and values
 ///
 /// Calling this function return a new Glog. Old Glog can still be used.
 pub fn errorf(logger: Glog, string: String, values: Args) -> Glog {
@@ -291,18 +292,18 @@ pub fn debugf(logger: Glog, string: String, values: Args) -> Glog {
 }
 
 // Private function handling the print logic for any level
-fn log(logger: Glog, level: Level, message: String) -> Glog {
+fn log(logger: Glog, lvl: Level, message: String) -> Glog {
   let new_logger =
     logger
     |> add("msg", message)
-  log_with_fields(level, new_logger.fields)
+  log_with_fields(lvl, new_logger.fields)
 
   logger
 }
 
 // Private function handling the printf logic for any level
-fn logf(logger: Glog, level: Level, string: String, values: Args) -> Glog {
-  log(logger, level, sprintf(string, args_to_dynamic(values)))
+fn logf(logger: Glog, lvl: Level, string: String, values: Args) -> Glog {
+  log(logger, lvl, sprintf(string, args_to_dynamic(values)))
 }
 
 // Transforms Args to a Dynamic list
@@ -311,9 +312,9 @@ fn args_to_dynamic(args: Args) -> List(Dynamic) {
   |> list.map(fn(a) { dynamic.from(arg.value(a)) })
 }
 
-// Transforms Fields to a Atom/Dynamic map
-fn fields_to_dynamic(fields: Fields) -> Map(Atom, Dynamic) {
-  map.from_list(
+// Transforms Fields to a Atom/Dynamic dict
+fn fields_to_dynamic(fields: Fields) -> Dict(Atom, Dynamic) {
+  dict.from_list(
     fields
     |> list.map(fn(f) {
       #(atom.create_from_string(field.key(f)), field.value(f))
@@ -322,19 +323,16 @@ fn fields_to_dynamic(fields: Fields) -> Map(Atom, Dynamic) {
 }
 
 /// Sets log level for primary handler
-pub fn set_primary_log_level(level: ConfigLevel) {
-  set_primary_config_value(
-    atom.create_from_string("level"),
-    dynamic.from(level),
-  )
+pub fn set_primary_log_level(lvl: ConfigLevel) {
+  set_primary_config_value(atom.create_from_string("lvl"), dynamic.from(lvl))
 }
 
 /// Sets log level for given handler
-pub fn set_handler_log_level(handler: String, level: ConfigLevel) {
+pub fn set_handler_log_level(handler: String, lvl: ConfigLevel) {
   set_handler_config_value(
     atom.create_from_string(handler),
-    atom.create_from_string("level"),
-    dynamic.from(level),
+    atom.create_from_string("lvl"),
+    dynamic.from(lvl),
   )
 }
 
@@ -347,28 +345,30 @@ pub fn set_default_config() {
     atom.create_from_string("formatter"),
     dynamic.from(#(
       dynamic.from(atom.create_from_string("logger_formatter")),
-      dynamic.from(map.from_list([
-        #(
-          atom.create_from_string("single_line"),
-          atom.create_from_string("true"),
-        ),
-        #(
-          atom.create_from_string("legacy_header"),
-          atom.create_from_string("false"),
-        ),
-      ])),
+      dynamic.from(
+        dict.from_list([
+          #(
+            atom.create_from_string("single_line"),
+            atom.create_from_string("true"),
+          ),
+          #(
+            atom.create_from_string("legacy_header"),
+            atom.create_from_string("false"),
+          ),
+        ]),
+      ),
     )),
   )
 }
 
-external fn log_with_fields(Level, Map(Atom, Dynamic)) -> Nil =
-  "logger" "log"
+@external(erlang, "logger", "log")
+fn log_with_fields(a: Level, b: Dict(Atom, Dynamic)) -> Nil
 
-external fn set_primary_config_value(Atom, Dynamic) -> Nil =
-  "logger" "set_primary_config"
+@external(erlang, "logger", "set_primary_config")
+fn set_primary_config_value(a: Atom, b: Dynamic) -> Nil
 
-external fn set_handler_config_value(Atom, Atom, Dynamic) -> Nil =
-  "logger" "set_handler_config"
+@external(erlang, "logger", "set_handler_config")
+fn set_handler_config_value(a: Atom, b: Atom, c: Dynamic) -> Nil
 
-external fn sprintf(String, List(Dynamic)) -> String =
-  "io_lib" "format"
+@external(erlang, "io_lib", "format")
+fn sprintf(a: String, b: List(Dynamic)) -> String

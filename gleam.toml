@@ -12,4 +12,4 @@ gleam_stdlib = "~> 0.36"
 gleam_erlang = "~> 0.25"
 
 [dev-dependencies]
-gleeunit = "~> 0.11"
+gleeunit = "~> 1.0"

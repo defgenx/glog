@@ -1,7 +1,7 @@
-import gleam/dynamic.{Dynamic}
+import gleam/dynamic.{type Dynamic}
 
-/// Field opaque representation
-pub opaque type Field {
+/// Field representation
+pub type Field {
   Field(key: String, value: Dynamic)
 }
 
