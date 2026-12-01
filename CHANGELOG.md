@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.0](https://github.com/defgenx/glog/compare/glog-v0.3.0...glog-v0.4.0) (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* **config:** ConfigLevel's `Level` constructor now takes a Level, the configuration functions return a Result, the level phantom types are removed, and Gleam >= 1.14 is required.
+
+### Bug Fixes
+
+* **config:** make logger configuration work and automate releases ([#4](https://github.com/defgenx/glog/issues/4)) ([4f2db50](https://github.com/defgenx/glog/commit/4f2db50f02a6f5ab97069ff177ad5b33a5799c47))
+
 ## v0.3.0 - 2024-04-12
 
 * chore(deps): bump Gleam major stable and deps.
