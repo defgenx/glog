@@ -1,0 +1,19 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "6b4a0e76ffed489f24699ab55776148a9ef64ea2",
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "package-name": "glog",
+      "changelog-path": "CHANGELOG.md",
+      "bump-minor-pre-major": true,
+      "extra-files": [
+        {
+          "type": "toml",
+          "path": "gleam.toml",
+          "jsonpath": "$.version"
+        }
+      ]
+    }
+  }
+}
