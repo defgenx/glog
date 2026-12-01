@@ -6,17 +6,31 @@ on:
       - master
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Lowest supported Gleam (see gleam_version in gleam.toml) and latest.
+        gleam: ["1.14.0", "1.19.2"]
+        otp: ["27", "28"]
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
       - uses: erlef/setup-beam@v1
         with:
-          otp-version: "26.0.2"
-          gleam-version: "1.0.0"
+          otp-version: ${{ matrix.otp }}
+          gleam-version: ${{ matrix.gleam }}
           rebar3-version: "3"
-          # elixir-version: "1.15.4"
       - run: gleam deps download
       - run: gleam test
-      - run: gleam format --check src test
+      # Formatting rules change between Gleam versions: check with the latest only.
+      - if: matrix.gleam == '1.19.2'
+        run: gleam format --check src test
