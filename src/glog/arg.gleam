@@ -1,6 +1,6 @@
 import gleam/dynamic.{type Dynamic}
 
-/// Arg opaque representation
+/// A value passed to a format template
 pub type Arg {
   Arg(value: Dynamic)
 }
@@ -12,9 +12,12 @@ pub fn value(field: Arg) -> Dynamic {
 
 /// Initializes a new Arg
 pub fn new(value: a) -> Arg {
-  Arg(dynamic.from(value))
+  Arg(to_dynamic(value))
 }
 
 /// Type alias representing an Arg list
 pub type Args =
   List(Arg)
+
+@external(erlang, "glog_ffi", "to_dynamic")
+fn to_dynamic(a: a) -> Dynamic

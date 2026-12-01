@@ -1,48 +1,38 @@
-/// system is unusable
-pub type Emergency
-
-/// action must be taken immediately
-pub type Alert
-
-/// critical conditions
-pub type Critical
-
-/// error conditions
-pub type Error
-
-/// warning conditions
-pub type Warning
-
-/// normal but significant conditions
-pub type Notice
-
-/// informational messages
-pub type Info
-
-/// debug-level messages
-pub type Debug
-
-/// all levels
-pub type All
-
-/// No level
-pub type None
-
-/// Logger levels valid list
+/// Severity of a log event, as defined by the Erlang logger (RFC 5424).
 pub type Level {
+  /// System is unusable
   Emergency
+  /// Action must be taken immediately
   Alert
+  /// Critical conditions
   Critical
+  /// Error conditions
   Error
+  /// Warning conditions
   Warning
+  /// Normal but significant conditions
   Notice
+  /// Informational messages
   Info
+  /// Debug-level messages
   Debug
 }
 
-/// Logger levels valid configuration list
+/// Level threshold accepted by a logger or handler configuration.
+///
+/// ### Usage
+/// ```gleam
+/// import glog
+/// import glog/level
+///
+/// glog.set_primary_log_level(level.Level(level.Info))
+/// glog.set_primary_log_level(level.All)
+/// ```
 pub type ConfigLevel {
-  Level
+  /// Let events of this level and every more severe level through
+  Level(Level)
+  /// Let every event through
   All
+  /// Drop every event
   None
 }

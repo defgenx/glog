@@ -1,15 +1,9 @@
-import gleeunit/should
-import glog/field
 import gleam/dynamic
+import glog/field
 
 pub fn key_value_test() {
   let f = field.new("foo", "bar")
 
-  f
-  |> field.key
-  |> should.equal("foo")
-
-  f
-  |> field.value
-  |> should.equal(dynamic.from("bar"))
+  assert field.key(f) == "foo"
+  assert field.value(f) == dynamic.string("bar")
 }

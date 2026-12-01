@@ -17,9 +17,12 @@ pub fn value(field: Field) -> Dynamic {
 
 /// Initializes a new Field
 pub fn new(key: String, value: a) -> Field {
-  Field(key, dynamic.from(value))
+  Field(key, to_dynamic(value))
 }
 
 /// Type alias representing a Field list
 pub type Fields =
   List(Field)
+
+@external(erlang, "glog_ffi", "to_dynamic")
+fn to_dynamic(a: a) -> Dynamic
