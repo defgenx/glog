@@ -6,7 +6,6 @@
       "release-type": "simple",
       "package-name": "glog",
       "changelog-path": "CHANGELOG.md",
-      "bump-minor-pre-major": true,
       "extra-files": [
         {
           "type": "toml",
@@ -15,5 +14,6 @@
         }
       ]
     }
-  }
+  },
+  "include-component-in-tag": false
 }
