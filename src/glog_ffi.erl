@@ -86,7 +86,11 @@ set_handler_config(HandlerId, Key, Value) ->
 to_result(ok) -> {ok, nil};
 to_result({error, Reason}) -> {error, Reason}.
 
+%% Serialised: concurrent loads would interleave their kernel env writes.
 load_config_file(Path) ->
+    global:trans({?MODULE, self()}, fun() -> do_load_config_file(Path) end, [node()]).
+
+do_load_config_file(Path) ->
     case file:consult(Path) of
         {ok, [Config]} ->
             case kernel_logger_env(Config) of
@@ -113,19 +117,31 @@ kernel_logger_env(_) ->
 is_app_env({App, Env}) -> is_atom(App) andalso is_list(Env);
 is_app_env(_) -> false.
 
-%% A failed reconfigure leaves only logger's bootstrap handler: put the
-%% previous settings back so logging keeps working as before the call.
+%% A failed reconfigure leaves only logger's bootstrap handler, and rebuilding
+%% from the kernel env would drop what was configured at runtime: put back
+%% the running configuration itself.
 reconfigure(Env) ->
-    Previous = [{K, V} || K <- ?LOGGER_KEYS, {ok, V} <- [application:get_env(kernel, K)]],
+    PreviousEnv = [{K, V} || K <- ?LOGGER_KEYS, {ok, V} <- [application:get_env(kernel, K)]],
+    Running = logger:get_config(),
     set_logger_env(Env),
     case logger:reconfigure() of
         ok ->
             {ok, nil};
         {error, Reason} ->
-            set_logger_env(Previous),
-            _ = logger:reconfigure(),
+            set_logger_env(PreviousEnv),
+            restore(Running),
             {error, Reason}
     end.
+
+restore(#{primary := Primary, proxy := Proxy, handlers := Handlers, module_levels := ModuleLevels}) ->
+    [_ = logger:remove_handler(Id) || Id <- logger:get_handler_ids()],
+    _ = logger:set_primary_config(Primary),
+    _ = logger:set_proxy_config(Proxy),
+    logger:unset_module_level(),
+    [_ = logger:set_module_level(Module, Level) || {Module, Level} <- ModuleLevels],
+    [_ = logger:add_handler(Id, Module, maps:without([id, module], Config))
+     || #{id := Id, module := Module} = Config <- Handlers],
+    ok.
 
 set_logger_env(Env) ->
     [application:unset_env(kernel, K, [{persistent, true}]) || K <- ?LOGGER_KEYS],

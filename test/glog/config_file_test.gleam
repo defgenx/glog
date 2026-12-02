@@ -1,7 +1,11 @@
+import gleam/dict.{type Dict}
 import gleam/dynamic.{type Dynamic}
 import gleam/erlang/atom.{type Atom}
+import gleam/erlang/process
+import gleam/int
 import gleam/list
 import glog
+import glog/level
 
 const valid_config =
   "[{kernel, [
@@ -76,6 +80,52 @@ pub fn load_config_file_rejected_keeps_previous_config_test() {
   reset()
 }
 
+// Runtime changes are part of the previous config too: a rebuild from the
+// kernel env alone would drop them.
+pub fn load_config_file_rejected_keeps_runtime_changes_test() {
+  let assert Ok(Nil) = glog.set_default_config()
+  let assert Ok(Nil) = glog.set_primary_log_level(level.Level(level.Debug))
+  let assert True =
+    add_handler(
+      atom.create("glog_test_runtime"),
+      atom.create("logger_std_h"),
+      dict.from_list([
+        #(atom.create("level"), atom.to_dynamic(atom.create("none"))),
+      ]),
+    )
+    == atom.create("ok")
+  let bad_handler =
+    "[{kernel, [{logger, [{handler, default, glog_no_such_module, #{}}]}]}].\n"
+
+  let assert Error(_) =
+    glog.load_config_file(write_config("bad_handler", bad_handler))
+  assert primary_level() == atom.create("debug")
+  assert has_handler("glog_test_runtime")
+  assert default_handler_single_line()
+
+  reset()
+}
+
+pub fn load_config_file_concurrent_loads_test() {
+  let subject = process.new_subject()
+  let configs = ["[].\n", valid_config, "[].\n", valid_config]
+
+  list.index_map(configs, fn(config, i) {
+    let path = write_config("concurrent_" <> int.to_string(i), config)
+    process.spawn(fn() { process.send(subject, glog.load_config_file(path)) })
+  })
+  let results =
+    list.map(configs, fn(_) {
+      let assert Ok(result) = process.receive(subject, 5000)
+      result
+    })
+
+  assert list.all(results, fn(result) { result == Ok(Nil) })
+  assert has_handler("default")
+
+  reset()
+}
+
 fn reset() -> Nil {
   let assert Ok(Nil) = glog.load_config_file(write_config("empty", "[].\n"))
   Nil
@@ -94,6 +144,12 @@ fn has_handler(id: String) -> Bool {
 fn primary_level() -> Atom {
   map_get(atom.create("level"), get_primary_config())
 }
+
+@external(erlang, "glog_config_file_test_ffi", "default_handler_single_line")
+fn default_handler_single_line() -> Bool
+
+@external(erlang, "logger", "add_handler")
+fn add_handler(id: Atom, module: Atom, config: Dict(Atom, Dynamic)) -> Atom
 
 @external(erlang, "file", "write_file")
 fn write_file(path: String, content: String) -> Atom
