@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/defgenx/glog/compare/v1.0.0...v1.1.0) (2026-12-02)
+
+
+### Features
+
+* **config:** load the logger configuration from an Erlang config file ([#10](https://github.com/defgenx/glog/issues/10)) ([02982b4](https://github.com/defgenx/glog/commit/02982b48d37fe44581e931ecbbff027751e47839))
+
 ## [1.0.0](https://github.com/defgenx/glog/compare/v0.3.0...v1.0.0) (2026-12-01)
 
 
