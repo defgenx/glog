@@ -6,8 +6,12 @@
     format/2,
     format_report/2,
     set_primary_config/2,
-    set_handler_config/3
+    set_handler_config/3,
+    load_config_file/1
 ]).
+
+%% The kernel settings `logger:reconfigure/0` reads.
+-define(LOGGER_KEYS, [logger, logger_level, logger_metadata, logger_sasl_compatible]).
 
 to_dynamic(Value) ->
     Value.
@@ -81,3 +85,49 @@ set_handler_config(HandlerId, Key, Value) ->
 
 to_result(ok) -> {ok, nil};
 to_result({error, Reason}) -> {error, Reason}.
+
+load_config_file(Path) ->
+    case file:consult(Path) of
+        {ok, [Config]} ->
+            case kernel_logger_env(Config) of
+                {ok, Env} -> reconfigure(Env);
+                {error, _} = Error -> Error
+            end;
+        {ok, _} ->
+            {error, {invalid_config, expected_one_list}};
+        {error, _} = Error ->
+            Error
+    end.
+
+kernel_logger_env(Config) when is_list(Config) ->
+    case lists:all(fun is_app_env/1, Config) of
+        true ->
+            Kernel = proplists:get_value(kernel, Config, []),
+            {ok, [{K, V} || {K, V} <- Kernel, lists:member(K, ?LOGGER_KEYS)]};
+        false ->
+            {error, {invalid_config, expected_app_env_list}}
+    end;
+kernel_logger_env(_) ->
+    {error, {invalid_config, expected_app_env_list}}.
+
+is_app_env({App, Env}) -> is_atom(App) andalso is_list(Env);
+is_app_env(_) -> false.
+
+%% A failed reconfigure leaves only logger's bootstrap handler: put the
+%% previous settings back so logging keeps working as before the call.
+reconfigure(Env) ->
+    Previous = [{K, V} || K <- ?LOGGER_KEYS, {ok, V} <- [application:get_env(kernel, K)]],
+    set_logger_env(Env),
+    case logger:reconfigure() of
+        ok ->
+            {ok, nil};
+        {error, Reason} ->
+            set_logger_env(Previous),
+            _ = logger:reconfigure(),
+            {error, Reason}
+    end.
+
+set_logger_env(Env) ->
+    [application:unset_env(kernel, K, [{persistent, true}]) || K <- ?LOGGER_KEYS],
+    [application:set_env(kernel, K, V, [{persistent, true}]) || {K, V} <- Env],
+    ok.
