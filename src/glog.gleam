@@ -359,6 +359,38 @@ pub fn set_handler_log_level(
   )
 }
 
+/// Replaces the logger configuration with the one in an Erlang config file,
+/// as `ERL_FLAGS='-config <file>'` would at boot
+///
+/// Only the logger settings of the `kernel` section are applied
+/// (`logger_level`, `logger`, `logger_metadata` and
+/// `logger_sasl_compatible`). Settings the file leaves out go back to their
+/// defaults, and handlers added or changed at runtime, including by
+/// `set_default_config`, are replaced. When the file cannot be read or is
+/// rejected, the logger keeps its previous configuration.
+///
+/// ### Usage
+/// ```erlang
+/// %% logger.config
+/// [{kernel, [
+///   {logger_level, info},
+///   {logger, [
+///     {handler, default, logger_std_h, #{
+///       formatter => {logger_formatter, #{single_line => true}}
+///     }}
+///   ]}
+/// ]}].
+/// ```
+///
+/// ```gleam
+/// import glog
+///
+/// let assert Ok(Nil) = glog.load_config_file("logger.config")
+/// ```
+pub fn load_config_file(path: String) -> Result(Nil, Dynamic) {
+  do_load_config_file(path)
+}
+
 // The logger expects a bare level atom, not the `{level, Level}` tuple.
 fn config_level_to_dynamic(lvl: ConfigLevel) -> Dynamic {
   case lvl {
@@ -398,6 +430,9 @@ fn set_handler_config_value(
 
 @external(erlang, "glog_ffi", "format")
 fn sprintf(a: String, b: List(Dynamic)) -> String
+
+@external(erlang, "glog_ffi", "load_config_file")
+fn do_load_config_file(path: String) -> Result(Nil, Dynamic)
 
 @external(erlang, "glog_ffi", "to_dynamic")
 fn to_dynamic(a: a) -> Dynamic

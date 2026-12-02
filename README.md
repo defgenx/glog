@@ -12,7 +12,7 @@ A Gleam implementation of Erlang logger inspired from [Logrus](https://github.co
 - [x] Write documentation
 - [x] Add unit tests
 - [x] Improve API with `add_error`, `add_result` `add_option`...
-- [ ] Add an API to configure the logger (custom configuration file)
+- [x] Add an API to configure the logger (custom configuration file)
 
 ## Usage
 
@@ -50,12 +50,44 @@ Templates use Erlang's [`io:format`](https://www.erlang.org/doc/apps/stdlib/io.h
 syntax: `~s` for a `String`, `~p` for any other value. A template that does not
 match its arguments logs a `FORMAT ERROR` message instead of crashing.
 
-## Things to know
+## Configuration file
 
-* Gleam do not support configuration files at the moment. To load a custom Erlang config file use the following
-  command: `ERL_FLAGS='-config <config_file>' gleam run`
-    * Please read the [logger documentation](https://www.erlang.org/doc/man/logger.html) to know more about
-      configuration files
+The logger can be configured from an Erlang config file, in the same format as
+`ERL_FLAGS='-config <file>'`. See the
+[logger configuration](https://www.erlang.org/doc/apps/kernel/logger_chapter.html#configuration)
+for every setting.
+
+```erlang
+%% logger.config
+[{kernel, [
+  {logger_level, info},
+  {logger, [
+    {handler, default, logger_std_h, #{
+      formatter => {logger_formatter, #{single_line => true, legacy_header => false}}
+    }},
+    {handler, errors, logger_std_h, #{
+      level => error,
+      config => #{file => "log/errors.log"}
+    }}
+  ]}
+]}].
+```
+
+```gleam
+let assert Ok(Nil) = glog.load_config_file("logger.config")
+```
+
+`load_config_file` replaces the whole logger configuration, as the file would at
+boot:
+- Only the logger settings of the `kernel` section are applied.
+- Settings the file leaves out go back to their defaults.
+- Handlers added or changed at runtime are replaced, including by `set_default_config`.
+
+If the file can't be read or the logger rejects it, the function returns an
+error and the previous configuration stays in place.
+
+Passing the file at boot with `ERL_FLAGS='-config logger.config' gleam run`
+still works too.
 
 ## Quick start
 
