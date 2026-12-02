@@ -31,6 +31,8 @@ jobs:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
     runs-on: ubuntu-latest
+    # HEXPM_API_KEY is a secret of this environment.
+    environment: Hex
     permissions:
       contents: read
     steps:
